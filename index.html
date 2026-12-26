@@ -254,10 +254,9 @@ draw();
 const make_=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;if(html)e.innerHTML=html;return e};
 const main=document.querySelector("main"),names=["Pindai","Teks","Suara","Riwayat"];
 const tools=make_("div","tools",'<div class="two"><select id="lang" aria-label="Bahasa terjemahan"><option value="id">Bahasa Indonesia</option><option value="en">Bahasa Inggris</option><option value="ar">Bahasa Arab</option><option value="ko">Bahasa Korea</option><option value="de">Bahasa Jerman</option><option value="zh-CN">Bahasa Mandarin</option></select><button id="tr">Terjemahkan</button></div><div class="two" style="margin-top:8px"><button id="speak">🔊 Bacakan</button><button id="undo" hidden>Teks asli</button></div>');
-const auto=make_("label","autolabel",'<input type="checkbox" id="auto"> Bacakan otomatis setelah memindai');
 const panels=names.map((n,i)=>{const d=make_("div","tab"+i);d.className="tab";return d});
 const nav=make_("nav","nav");
-panels[0].append($("view"),$("scan"),$("stop"),$("cam").closest(".row"),auto,$("status"),$("retry"));
+panels[0].append($("view"),$("scan"),$("stop"),$("cam").closest(".row"),$("status"),$("retry"));
 panels[1].append($("codebox"),$("out"),tools,$("bar"));
 panels[2].append($("mic"),$("micmsg"),$("rekam"),$("recmsg"),$("player"),$("saverec"));
 $("histbox").open=true;panels[3].append($("histbox"));
@@ -277,9 +276,7 @@ function speak(t){
   parts.forEach((x,i)=>{const u=new SpeechSynthesisUtterance(x);u.lang={id:"id-ID",en:"en-US",ar:"ar-SA",ko:"ko-KR",de:"de-DE","zh-CN":"zh-CN"}[voice];if(i===parts.length-1)u.onend=hush;synth.speak(u)});
 }
 $("speak").onclick=()=>speaking?hush():$("out").value?speak($("out").value):say("Belum ada teks untuk dibacakan.");
-try{$("auto").checked=localStorage.getItem("alltotext-auto")!=="0"}catch(e){}
-$("auto").onchange=()=>{try{localStorage.setItem("alltotext-auto",$("auto").checked?"1":"0")}catch(e){}if(!$("auto").checked)hush()};
-function done(t){voice="id";$("undo").hidden=true;tab(1);if($("auto").checked&&t!=="(Tidak ada tulisan)")speak(t)}
+function done(t){voice="id";$("undo").hidden=true;tab(1)}
 $("undo").onclick=()=>{hush();$("out").value=asli;voice="id";$("undo").hidden=true};
 $("tr").onclick=async()=>{
   const t=$("out").value,l=$("lang").value;if(!t)return say("Belum ada teks untuk diterjemahkan.");
