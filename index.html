@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>All to Text</title>
+<meta name="claude:search" content="Aplikasi pemindai teks (OCR) untuk HP. Foto atau pilih gambar, lalu tulisannya diubah menjadi teks yang bisa diedit, disalin, dan dibagikan.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#eef2f1;--card:#fff;--ink:#14232a;--mute:#52666d;--line:#c5d2d1;--acc:#006d6a;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a1e;--card:#18272c;--ink:#e8f1ef;--mute:#9db2b6;--line:#304449;--acc:#55cfc2;--on:#05211f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a1e;--card:#18272c;--ink:#e8f1ef;--mute:#9db2b6;--line:#304449;--acc:#55cfc2;--on:#05211f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:20px 16px 32px;display:grid;gap:14px}
+h1{margin:0;font-size:1.8rem}
+p{margin:0;color:var(--mute)}
+#view{position:relative;min-height:220px;display:grid;place-items:center;padding:14px;text-align:center}
+#view i{position:absolute;width:34px;height:34px;border:4px solid var(--acc)}
+#view i:nth-of-type(1){top:0;left:0;border-width:4px 0 0 4px}
+#view i:nth-of-type(2){top:0;right:0;border-width:4px 4px 0 0}
+#view i:nth-of-type(3){bottom:0;left:0;border-width:0 0 4px 4px}
+#view i:nth-of-type(4){bottom:0;right:0;border-width:0 4px 4px 0}
+img{max-width:100%;max-height:320px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,label.btn{font:700 1rem inherit;font-family:inherit;padding:14px;border-radius:10px;border:2px solid var(--acc);background:transparent;color:var(--ink);text-align:center;cursor:pointer}
+.main{background:var(--acc)!important;color:var(--on)!important}
+button:disabled{opacity:.45}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input:focus-visible+label,button:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+textarea{width:100%;min-height:65vh;padding:14px;font:inherit;font-size:1.2rem;line-height:1.6;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px}
+#status{min-height:1.5em}
+video{width:100%;display:block}
+#laser{position:absolute;left:14px;right:14px;height:3px;background:var(--acc);top:8%;animation:s 2s ease-in-out infinite alternate}
+@keyframes s{to{top:92%}}
+@media(prefers-reduced-motion:reduce){#laser{animation:none;top:50%}}
+[hidden]{display:none!important}
+#bar{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--bg);padding:10px 0;z-index:5}
+#bar button{padding:12px 6px}
+#bar button:not(.main){background:var(--card)}
+html,body{height:100%;overflow:hidden}
+#gate{overflow:auto}
+main:not([hidden]){display:flex;flex-direction:column;height:100%;padding:8px 12px;gap:8px}
+h1{font-size:1.3rem}
+.tab{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.tab>*{flex:none}
+#view{min-height:140px}
+img{max-height:28vh}
+video{max-height:36vh;object-fit:contain}
+#out{flex:1 1 0;height:auto!important;min-height:130px!important}
+#bar{position:static;padding:0}
+button,label.btn{padding:11px}
+#nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#nav button{padding:8px 2px;font-size:.85rem;border-width:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
+</style>
+</head>
+<body>
+<form id="gate" style="max-width:360px;margin:auto;padding:48px 16px;display:grid;gap:12px">
+<h1>All to Text</h1>
+<label for="pw">Kata sandi</label>
+<div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input id="pw" type="password" autocomplete="current-password" required style="padding:12px;font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)"><button type="button" id="eye" aria-label="Tampilkan kata sandi" aria-pressed="false" style="padding:10px 14px"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M4 4l16 16" style="display:none"/></svg></button></div>
+<button class="main">Masuk</button>
+<p id="pwmsg" role="alert"></p>
+</form>
+<main hidden>
+<h1>All to Text</h1>
+<div id="view"><i></i><i></i><i></i><i></i><p id="empty">Foto tulisan dengan cahaya terang dan posisi tegak.</p><img id="pic" alt="Gambar yang dipindai" hidden><video id="vid" playsinline muted hidden></video><div id="laser" hidden></div></div>
+<button id="scan" class="main">Nyalakan pemindai</button>
+<button id="stop" hidden>Matikan kamera</button>
+<div class="row">
+<div><input type="file" id="cam" accept="image/*" capture="environment"><label class="btn" for="cam" style="display:block">Ambil foto</label></div>
+<div><input type="file" id="gal" accept="image/*"><label class="btn" for="gal" style="display:block">Pilih dari galeri</label></div>
+</div>
+<p id="status" role="status"></p>
+<button id="retry" hidden>Baca ulang gambar</button>
+<div id="codebox" hidden style="border:2px solid var(--acc);border-radius:10px;padding:14px;background:var(--card);overflow-wrap:anywhere"><strong>Barcode / QR</strong><div id="code" style="font-size:1.4rem;user-select:all;white-space:pre-wrap"></div><button id="copycode" style="margin-top:10px">Salin kode</button></div>
+<button id="mic">🎤 Bicara ke teks</button>
+<p id="micmsg" role="status"></p>
+<button id="rekam">⏺ Rekam suara</button>
+<p id="recmsg" role="status"></p>
+<audio id="player" controls hidden style="width:100%"></audio>
+<button id="saverec" hidden>Simpan rekaman</button>
+<textarea id="out" aria-label="Hasil teks" placeholder="Hasil teks muncul di sini dan bisa diedit."></textarea>
+<details id="histbox"><summary style="cursor:pointer;font-weight:700;padding:10px 0">Riwayat hasil (<span id="histn">0</span>)</summary>
+<div id="histlist" style="display:grid;gap:8px"></div>
+<button id="histdel" style="margin-top:8px" hidden>Hapus semua riwayat</button></details>
+<div id="bar"><p id="barmsg" role="status"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button id="copy" class="main">Salin teks</button><button id="share">Bagikan</button></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px"><button data-f="txt">Notepad</button><button data-f="docx">Word</button><button data-f="pdf">PDF</button></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let sample=null,blob=null,ctrl=null;
+const say=t=>{$("status").textContent=t;$("barmsg").textContent=t};
+
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");
+c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(),"image/jpeg",.88)};
+im.onerror=no;im.src=u})}
+
+let worker=null,job=0;
+const det="BarcodeDetector" in window?new BarcodeDetector():null;
+let codeJob=0,timer=null;
+function showCode(t){$("code").textContent=t;if(t){remember(t);tab(1)}$("codebox").hidden=!t}
+async function findCode(b){
+  const me=++codeJob;showCode("");let t="";
+  if(det)try{const bm=await createImageBitmap(b);t=(await det.detect(bm)).map(c=>c.rawValue).join("\n")}catch(e){}
+  if(!t){const u=URL.createObjectURL(b);try{t=(await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(u)).getText()}catch(e){}URL.revokeObjectURL(u)}
+  if(me===codeJob)showCode(t);
+}
+function grow(){const o=$("out");o.style.height="auto";o.style.height=o.scrollHeight+4+"px"}
+async function read(){
+  if(!blob)return;
+  findCode(blob);$("out").style.height="";
+  const me=++job;
+  $("retry").hidden=true;$("out").value="";say("Menyiapkan pembaca teks… (pertama kali agak lama)");
+  try{
+    if(!worker)worker=Tesseract.createWorker("ind+eng",1,{logger:m=>{if(m.status==="recognizing text")say("Membaca… "+Math.round(m.progress*100)+"%")}});
+    const r=await (await worker).recognize(blob);
+    if(me!==job)return;
+    const t=r.data.text.trim();$("out").value=t;grow();remember(t);if(t)done(t);
+    say(t?"Selesai. Periksa lagi angka dan nama.":"Tidak ada tulisan terbaca. Foto lebih dekat dan terang.");
+  }catch(e){
+    if(me!==job)return;
+    worker=null;say("Gagal membaca gambar. Periksa internet lalu coba lagi.");
+  }
+  $("retry").hidden=false;
+}
+
+for(const id of ["cam","gal"])$(id).onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;off();
+  try{blob=await shrink(f)}catch(x){say("Gambar tidak bisa dibuka. Coba format JPG atau PNG.");return}
+  URL.revokeObjectURL($("pic").src);$("pic").src=URL.createObjectURL(blob);$("pic").hidden=false;$("empty").hidden=true;
+  read();
+};
+$("retry").onclick=read;
+let stream=null;
+function live(on){$("vid").hidden=$("laser").hidden=$("stop").hidden=!on;$("pic").hidden=on||!blob;$("empty").hidden=on||!!blob;$("scan").textContent=on?"Pindai sekarang":"Nyalakan pemindai"}
+function off(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;live(false)}
+const no="Kamera langsung tidak bisa dibuka di sini. Izinkan kamera di pengaturan browser, atau tekan Ambil foto.";
+$("scan").onclick=async()=>{
+  const v=$("vid");
+  if(!stream){
+    $("scan").disabled=true;say("Menyalakan kamera…");
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}}});v.srcObject=stream;live(true);await v.play();say("Arahkan ke tulisan atau barcode, lalu tekan Pindai sekarang.");
+      if(det)timer=setInterval(async()=>{try{const c=await det.detect(v);if(c.length&&stream){codeJob++;showCode(c[0].rawValue);off();say("Barcode terbaca.");navigator.vibrate&&navigator.vibrate(100)}}catch(e){}},500)}
+    catch(e){off();say(no)}
+    $("scan").disabled=false;return;
+  }
+  if(!v.videoWidth)return say("Kamera belum siap. Tunggu sebentar.");
+  const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
+  c.toBlob(async b=>{if(!b)return say("Gagal mengambil gambar.");blob=await shrink(b);URL.revokeObjectURL($("pic").src);$("pic").src=URL.createObjectURL(blob);off();read()},"image/jpeg",.92);
+};
+$("stop").onclick=()=>{off();say("Kamera dimatikan.")};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream)off()});
+$("copycode").onclick=async()=>{try{await navigator.clipboard.writeText($("code").textContent);say("Kode disalin.")}catch(e){say("Tekan lama pada kode untuk menyalin.")}};
+$("copy").onclick=async()=>{const t=$("out");if(!t.value)return say("Belum ada teks untuk disalin.");
+  try{await navigator.clipboard.writeText(t.value);say("Teks disalin.")}catch(e){t.select();say(document.execCommand("copy")?"Teks disalin.":"Tekan lama pada teks untuk menyalin.")}};
+if(!navigator.share)$("share").hidden=true;
+$("share").onclick=async()=>{if(!$("out").value)return say("Belum ada teks untuk dibagikan.");
+  try{await navigator.share({text:$("out").value})}catch(e){if(e.name!=="AbortError")say("Tidak bisa membagikan di sini. Gunakan Salin teks.")}};
+$("eye").onclick=()=>{const show=$("pw").type==="password";$("pw").type=show?"text":"password";$("slash").style.display=show?"":"none";$("eye").setAttribute("aria-pressed",show);$("eye").setAttribute("aria-label",show?"Sembunyikan kata sandi":"Tampilkan kata sandi")};
+$("gate").onsubmit=async e=>{e.preventDefault();
+const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode($("pw").value));
+if([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("")!=="617e01785cd8b144c6784e4f9ba6f809241f4b7c8e5a1e3b2a538fccda7bf235")return $("pwmsg").textContent="Kata sandi salah. Coba lagi.";
+$("gate").hidden=true;document.querySelector("main").hidden=false};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+const note=t=>$("micmsg").textContent=t;
+function micUI(on){$("mic").textContent=on?"⏹ Berhenti merekam":"🎤 Bicara ke teks";$("mic").classList.toggle("main",on)}
+if(!SR){$("mic").disabled=true;note("Suara ke teks tidak didukung browser ini. Gunakan Chrome.")}
+$("mic").onclick=()=>{
+  if(rec){rec.stop();return}
+  if(mr)return note("Hentikan dulu rekaman suara.");
+  const r=rec=new SR();r.lang="id-ID";r.continuous=true;r.interimResults=true;
+  let bad="";
+  r.onresult=e=>{let live="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;
+    if(e.results[i].isFinal){const o=$("out");o.value+=(o.value&&!/\s$/.test(o.value)?" ":"")+t.trim();grow()}else live+=t}
+    note(live||"Mendengarkan…")};
+  r.onerror=e=>{bad=e.error==="not-allowed"?"Mikrofon tidak diizinkan. Buka di Chrome, izinkan mikrofon, lalu coba lagi.":e.error==="audio-capture"?"Mikrofon tidak ditemukan.":e.error==="no-speech"?"Tidak ada suara terdengar.":"Suara ke teks gagal. Periksa internet lalu coba lagi."};
+  r.onend=()=>{rec=null;remember($("out").value);micUI(false);note(bad||"Selesai merekam.")};
+  try{r.start();micUI(true);note("Mendengarkan…")}catch(e){rec=null;note("Mikrofon tidak bisa dinyalakan.")}
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&rec)rec.stop()});
+async function save(name,data){const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+async function make(f){
+  const t=$("out").value;
+  if(f==="txt")return new Blob([t.replace(/\r?\n/g,"\r\n")],{type:"text/plain;charset=utf-8"});
+  if(f==="docx")return docx.Packer.toBlob(new docx.Document({sections:[{children:t.split("\n").map(l=>new docx.Paragraph(l))}]}));
+  const d=new jspdf.jsPDF({unit:"mm",format:"a4"});d.setFontSize(12);
+  let y=20;for(const l of d.splitTextToSize(t,170)){if(y>277){d.addPage();y=20}d.text(l,20,y);y+=6}
+  return d.output("blob");
+}
+for(const b of document.querySelectorAll("[data-f]"))b.onclick=async()=>{
+  if(!$("out").value)return $("barmsg").textContent=("Belum ada teks untuk disimpan.");
+  $("barmsg").textContent=("Menyiapkan file…");
+  try{await save("hasil-teks."+b.dataset.f,await make(b.dataset.f));$("barmsg").textContent=("File hasil-teks."+b.dataset.f+" disimpan. Cek folder Unduhan.")}
+  catch(e){$("barmsg").textContent=(e&&e.code==="declined"?"Penyimpanan dibatalkan.":"File tidak bisa disimpan di sini. Coba di Chrome, atau pakai Salin teks.")}
+};
+let mr=null,clip=null,busy=false;
+const info=t=>$("recmsg").textContent=t;
+$("rekam").onclick=async()=>{
+  if(mr){mr.stop();return}
+  if(busy)return;
+  if(rec)return info("Hentikan dulu Bicara ke teks.");
+  busy=true;let st=null;
+  try{
+    st=await navigator.mediaDevices.getUserMedia({audio:true});
+    const m=new MediaRecorder(st),parts=[],start=Date.now();let tick;
+    m.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+    m.onstop=()=>{clearInterval(tick);st.getTracks().forEach(t=>t.stop());mr=null;
+      clip=new Blob(parts,{type:m.mimeType});URL.revokeObjectURL($("player").src);$("player").src=URL.createObjectURL(clip);
+      $("player").hidden=$("saverec").hidden=false;$("rekam").textContent="⏺ Rekam suara";$("rekam").classList.remove("main");info("Rekaman selesai. Simpan agar tidak hilang.")};
+    m.start();mr=m;$("rekam").textContent="⏹ Berhenti merekam";$("rekam").classList.add("main");
+    tick=setInterval(()=>info("Merekam… "+Math.round((Date.now()-start)/1000)+" detik"),500);
+  }catch(e){if(st)st.getTracks().forEach(t=>t.stop());info("Mikrofon tidak bisa dipakai. Buka di Chrome dan izinkan mikrofon.")}
+  busy=false;
+};
+$("saverec").onclick=async()=>{const n="rekaman."+(clip.type.includes("mp4")?"m4a":"webm");
+  try{await save(n,clip);info("File "+n+" disimpan.")}catch(e){info(e&&e.code==="declined"?"Penyimpanan dibatalkan.":"Rekaman tidak bisa disimpan di sini. Coba di Chrome.")}};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&mr)mr.stop()});
+const KEY="alltotext-riwayat";
+let hist=[],sure=false;
+try{const h=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(h))hist=h}catch(e){}
+function keep(){try{localStorage.setItem(KEY,JSON.stringify(hist))}catch(e){}}
+function draw(){
+  $("histn").textContent=hist.length;$("histdel").hidden=!hist.length;sure=false;$("histdel").textContent="Hapus semua riwayat";
+  $("histlist").replaceChildren(...hist.map(h=>{const b=document.createElement("button");b.style.cssText="text-align:left;font-weight:400;overflow-wrap:anywhere";
+    b.textContent=new Date(h.w).toLocaleString("id-ID",{dateStyle:"short",timeStyle:"short"})+" · "+h.t.slice(0,60);
+    b.onclick=()=>{$("out").value=h.t;grow();$("out").scrollIntoView({block:"start"})};return b}));
+}
+function remember(t){t=(t||"").trim();if(!t||t==="(Tidak ada tulisan)")return;hist=[{t,w:Date.now()},...hist.filter(h=>h.t!==t)].slice(0,30);keep();draw()}
+$("histdel").onclick=()=>{if(!sure){sure=true;$("histdel").textContent="Tekan lagi untuk menghapus";return}hist=[];keep();draw()};
+$("out").addEventListener("change",()=>remember($("out").value));
+draw();
+const make_=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;if(html)e.innerHTML=html;return e};
+const main=document.querySelector("main"),names=["Pindai","Teks","Suara","Riwayat"];
+const tools=make_("div","tools",'<div class="two"><select id="lang" aria-label="Bahasa terjemahan"><option value="id">Bahasa Indonesia</option><option value="en">Bahasa Inggris</option><option value="ar">Bahasa Arab</option><option value="ko">Bahasa Korea</option><option value="de">Bahasa Jerman</option><option value="zh-CN">Bahasa Mandarin</option></select><button id="tr">Terjemahkan</button></div><div class="two" style="margin-top:8px"><button id="speak">🔊 Bacakan</button><button id="undo" hidden>Teks asli</button></div>');
+const auto=make_("label","autolabel",'<input type="checkbox" id="auto"> Bacakan otomatis setelah memindai');
+const panels=names.map((n,i)=>{const d=make_("div","tab"+i);d.className="tab";return d});
+const nav=make_("nav","nav");
+panels[0].append($("view"),$("scan"),$("stop"),$("cam").closest(".row"),auto,$("status"),$("retry"));
+panels[1].append($("codebox"),$("out"),tools,$("bar"));
+panels[2].append($("mic"),$("micmsg"),$("rekam"),$("recmsg"),$("player"),$("saverec"));
+$("histbox").open=true;panels[3].append($("histbox"));
+main.append(...panels,nav);
+function tab(i){if(i!==0&&stream)off();panels.forEach((d,j)=>d.hidden=i!==j);[...nav.children].forEach((b,j)=>{b.classList.toggle("main",i===j);b.setAttribute("aria-current",i===j)})}
+names.forEach((n,i)=>{const b=document.createElement("button");b.textContent=["📷","📝","🎤","🕘"][i]+" "+n;b.onclick=()=>tab(i);nav.append(b)});
+tab(0);
+$("histlist").onclick=e=>{if(e.target.closest("button")){voice="id";$("undo").hidden=true;tab(1)}};
+$("mic").addEventListener("click",()=>{if(speaking)hush()});
+let voice="id",asli="",speaking=false;
+const synth=window.speechSynthesis;
+function hush(){speaking=false;if(synth)synth.cancel();$("speak").textContent="🔊 Bacakan"}
+function speak(t){
+  if(!synth)return say("Browser ini tidak bisa membacakan teks.");
+  hush();const parts=t.match(/[^.!?\n]{1,180}[.!?]?/g)||[];if(!parts.length)return;
+  speaking=true;$("speak").textContent="⏹ Berhenti";
+  parts.forEach((x,i)=>{const u=new SpeechSynthesisUtterance(x);u.lang={id:"id-ID",en:"en-US",ar:"ar-SA",ko:"ko-KR",de:"de-DE","zh-CN":"zh-CN"}[voice];if(i===parts.length-1)u.onend=hush;synth.speak(u)});
+}
+$("speak").onclick=()=>speaking?hush():$("out").value?speak($("out").value):say("Belum ada teks untuk dibacakan.");
+try{$("auto").checked=localStorage.getItem("alltotext-auto")==="1"}catch(e){}
+$("auto").onchange=()=>{try{localStorage.setItem("alltotext-auto",$("auto").checked?"1":"0")}catch(e){}if(!$("auto").checked)hush()};
+function done(t){voice="id";$("undo").hidden=true;tab(1);if($("auto").checked&&t!=="(Tidak ada tulisan)")speak(t)}
+$("undo").onclick=()=>{hush();$("out").value=asli;voice="id";$("undo").hidden=true};
+$("tr").onclick=async()=>{
+  const t=$("out").value,l=$("lang").value;if(!t)return say("Belum ada teks untuk diterjemahkan.");
+  hush();window.open("https://translate.google.com/?sl=auto&op=translate&tl="+l+"&text="+encodeURIComponent(t.slice(0,4500)),"_blank","noopener");say("Membuka Google Terjemahan…");
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hush()});
+</script>
+</body>
+</html>
