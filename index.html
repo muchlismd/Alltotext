@@ -162,9 +162,10 @@ for(const id of ["cam","gal"])$(id).onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;off();
   try{blob=await shrink(f)}catch(x){say("Gambar tidak bisa dibuka. Coba format JPG atau PNG.");return}
   URL.revokeObjectURL($("pic").src);$("pic").src=URL.createObjectURL(blob);$("pic").hidden=false;$("empty").hidden=true;
-  read();
+  siap();
 };
 $("retry").onclick=read;
+function siap(){$("retry").hidden=false;say("Putar atau potong bila perlu, lalu tekan Baca gambar.")}
 let stream=null;
 function live(on){$("vid").hidden=$("laser").hidden=$("stop").hidden=!on;$("pic").hidden=on||!blob;$("empty").hidden=on||!!blob;$("scan").textContent=on?"Pindai sekarang":"Nyalakan pemindai"}
 function off(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;live(false)}
@@ -180,7 +181,7 @@ $("scan").onclick=async()=>{
   }
   if(!v.videoWidth)return say("Kamera belum siap. Tunggu sebentar.");
   const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
-  c.toBlob(async b=>{if(!b)return say("Gagal mengambil gambar.");blob=await shrink(b);URL.revokeObjectURL($("pic").src);$("pic").src=URL.createObjectURL(blob);off();read()},"image/jpeg",.92);
+  c.toBlob(async b=>{if(!b)return say("Gagal mengambil gambar.");blob=await shrink(b);URL.revokeObjectURL($("pic").src);$("pic").src=URL.createObjectURL(blob);off();siap()},"image/jpeg",.92);
 };
 $("stop").onclick=()=>{off();say("Kamera dimatikan.")};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream)off()});
@@ -301,6 +302,34 @@ rapi.onclick=()=>{const o=$("out");if(!o.value)return say("Belum ada teks untuk 
   const lama=o.value;hush();
   o.value=lama.replace(/-[ \t]*\n[ \t]*/g,"-").replace(/([^\n.!?:”"])[ \t]*\n(?!\n)[ \t]*/g,"$1 ").replace(/[ \t]{2,}/g," ").trim();
   asli=lama;$("undo").hidden=false;remember(o.value);say("Teks dirapikan.")};
+const edit=document.createElement("div");edit.className="two";edit.id="edit";
+edit.innerHTML='<button id="rot">⟳ Putar</button><button id="cut">✂ Potong</button>';
+$("view").after(edit);
+const sync=()=>edit.hidden=$("pic").hidden;
+new MutationObserver(sync).observe($("pic"),{attributes:true,attributeFilter:["hidden"]});sync();
+function ganti(c){c.toBlob(b=>{if(!b)return say("Gambar gagal diubah.");blob=b;URL.revokeObjectURL($("pic").src);$("pic").src=URL.createObjectURL(b);$("retry").hidden=false;say("Gambar diubah. Tekan Baca gambar.")},"image/jpeg",.92)}
+$("retry").textContent="📖 Baca gambar";$("retry").classList.add("main");$("edit").after($("retry"));
+$("rot").onclick=async()=>{const im=await createImageBitmap(blob),c=document.createElement("canvas");c.width=im.height;c.height=im.width;
+  const x=c.getContext("2d");x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(im,0,0);ganti(c)};
+$("cut").onclick=()=>{
+  const o=document.createElement("div");o.id="crop";
+  o.style.cssText="position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:12px;align-items:center;overflow:hidden";
+  o.innerHTML='<p>Geser sudut kotak sampai hanya tulisan yang masuk.</p><div style="flex:1;min-height:0;display:flex;align-items:center"><div id="area" style="position:relative;touch-action:none;line-height:0;overflow:hidden"><img alt="Gambar yang akan dipotong" style="max-width:calc(100vw - 24px);max-height:65vh"><div id="box" style="position:absolute;border:3px solid var(--acc);box-shadow:0 0 0 999px #0007"></div></div></div><div class="two" style="width:100%"><button id="cok" class="main">✂ Potong</button><button id="batal">Batal</button></div>';
+  document.body.append(o);
+  const im=o.querySelector("img"),area=o.querySelector("#area"),box=o.querySelector("#box"),url=URL.createObjectURL(blob),r={l:.05,t:.05,r:.95,b:.95};let grab=null;
+  const paint=()=>{box.style.left=r.l*100+"%";box.style.top=r.t*100+"%";box.style.width=(r.r-r.l)*100+"%";box.style.height=(r.b-r.t)*100+"%"};
+  const at=e=>{const q=area.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-q.left)/q.width)),Math.min(1,Math.max(0,(e.clientY-q.top)/q.height))]};
+  const move=e=>{if(!grab)return;const[x,y]=at(e);
+    if(grab.x==="l")r.l=Math.min(x,r.r-.1);else r.r=Math.max(x,r.l+.1);
+    if(grab.y==="t")r.t=Math.min(y,r.b-.1);else r.b=Math.max(y,r.t+.1);paint()};
+  area.onpointerdown=e=>{e.preventDefault();const[x,y]=at(e);grab={x:x<(r.l+r.r)/2?"l":"r",y:y<(r.t+r.b)/2?"t":"b"};area.setPointerCapture(e.pointerId);move(e)};
+  area.onpointermove=move;area.onpointerup=area.onpointercancel=()=>grab=null;
+  const close=()=>{URL.revokeObjectURL(url);o.remove()};
+  o.querySelector("#batal").onclick=close;
+  o.querySelector("#cok").onclick=()=>{const c=document.createElement("canvas"),w=im.naturalWidth,h=im.naturalHeight;
+    c.width=Math.round(w*(r.r-r.l));c.height=Math.round(h*(r.b-r.t));c.getContext("2d").drawImage(im,w*r.l,h*r.t,c.width,c.height,0,0,c.width,c.height);close();ganti(c)};
+  im.src=url;paint();
+};
 </script>
 </body>
 </html>
