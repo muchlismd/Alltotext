@@ -105,6 +105,12 @@ URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(),"image/jpeg",.88)};
 im.onerror=no;im.src=u})}
 
 let worker=null,job=0;
+async function putar(b,deg){
+  const im=await createImageBitmap(b),c=document.createElement("canvas"),s=deg%180!==0;
+  c.width=s?im.height:im.width;c.height=s?im.width:im.height;
+  const x=c.getContext("2d");x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(im,-im.width/2,-im.height/2);
+  return new Promise((ok,no)=>c.toBlob(o=>o?ok(o):no(),"image/png"));
+}
 async function bersih(b){
   const im=await createImageBitmap(b),w=im.width,h=im.height,c=document.createElement("canvas"),k=document.createElement("canvas");
   c.width=w;c.height=h;k.width=Math.ceil(w/24);k.height=Math.ceil(h/24);
@@ -134,7 +140,14 @@ async function read(){
   $("retry").hidden=true;$("out").value="";say("Menyiapkan pembaca teks… (pertama kali agak lama)");
   try{
     if(!worker)worker=Tesseract.createWorker("ind+eng",1,{logger:m=>{if(m.status==="recognizing text")say("Membaca… "+Math.round(m.progress*100)+"%")}});
-    const r=await (await worker).recognize(await bersih(blob).catch(()=>blob));
+    const w=await worker,img=await bersih(blob).catch(()=>blob);
+    let r=await w.recognize(img);
+    for(const deg of [90,270,180]){
+      if(r.data.confidence>=70||me!==job)break;
+      say("Mencoba memutar gambar…");
+      const x=await w.recognize(await putar(img,deg));
+      if(x.data.confidence>r.data.confidence)r=x;
+    }
     if(me!==job)return;
     const t=r.data.text.trim();$("out").value=t;grow();remember(t);if(t)done(t);
     say(t?(r.data.confidence<75?"Hasil kurang yakin. Foto ulang lebih dekat, rata, dan terang.":"Selesai. Periksa lagi angka dan nama."):"Tidak ada tulisan terbaca. Foto lebih dekat dan terang.");
@@ -149,7 +162,7 @@ for(const id of ["cam","gal"])$(id).onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;off();
   try{blob=await shrink(f)}catch(x){say("Gambar tidak bisa dibuka. Coba format JPG atau PNG.");return}
   URL.revokeObjectURL($("pic").src);$("pic").src=URL.createObjectURL(blob);$("pic").hidden=false;$("empty").hidden=true;
-  potong();
+  read();
 };
 $("retry").onclick=read;
 let stream=null;
@@ -167,7 +180,7 @@ $("scan").onclick=async()=>{
   }
   if(!v.videoWidth)return say("Kamera belum siap. Tunggu sebentar.");
   const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);
-  c.toBlob(async b=>{if(!b)return say("Gagal mengambil gambar.");blob=await shrink(b);URL.revokeObjectURL($("pic").src);$("pic").src=URL.createObjectURL(blob);off();potong()},"image/jpeg",.92);
+  c.toBlob(async b=>{if(!b)return say("Gagal mengambil gambar.");blob=await shrink(b);URL.revokeObjectURL($("pic").src);$("pic").src=URL.createObjectURL(blob);off();read()},"image/jpeg",.92);
 };
 $("stop").onclick=()=>{off();say("Kamera dimatikan.")};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream)off()});
@@ -283,28 +296,6 @@ $("tr").onclick=async()=>{
   hush();window.open("https://translate.google.com/?sl=auto&op=translate&tl="+l+"&text="+encodeURIComponent(t.slice(0,4500)),"_blank","noopener");say("Membuka Google Terjemahan…");
 };
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hush()});
-function potong(){
-  const old=document.getElementById("crop");if(old)old.remove();
-  const o=document.createElement("div");o.id="crop";
-  o.style.cssText="position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:12px;align-items:center;overflow:hidden";
-  o.innerHTML='<p>Geser sudut kotak sampai hanya tulisan yang masuk.</p><div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%"><div id="area" style="position:relative;touch-action:none;line-height:0;overflow:hidden"><img alt="Gambar yang akan dipotong" style="max-width:calc(100vw - 24px);max-height:65vh"><div id="box" style="position:absolute;border:3px solid var(--acc);box-shadow:0 0 0 999px #0007"></div></div></div><div class="two" style="width:100%"><button id="cok" class="main">Baca bagian ini</button><button id="call">Baca semua</button></div>';
-  document.body.append(o);
-  const im=o.querySelector("img"),area=o.querySelector("#area"),box=o.querySelector("#box"),url=URL.createObjectURL(blob);
-  const r={l:.04,t:.04,r:.96,b:.96};let grab=null;
-  const paint=()=>{box.style.left=r.l*100+"%";box.style.top=r.t*100+"%";box.style.width=(r.r-r.l)*100+"%";box.style.height=(r.b-r.t)*100+"%"};
-  const move=e=>{if(!grab)return;const q=area.getBoundingClientRect(),x=Math.min(1,Math.max(0,(e.clientX-q.left)/q.width)),y=Math.min(1,Math.max(0,(e.clientY-q.top)/q.height));
-    if(grab.x==="l")r.l=Math.min(x,r.r-.1);else r.r=Math.max(x,r.l+.1);
-    if(grab.y==="t")r.t=Math.min(y,r.b-.1);else r.b=Math.max(y,r.t+.1);paint()};
-  area.onpointerdown=e=>{e.preventDefault();const q=area.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,y=(e.clientY-q.top)/q.height;
-    grab={x:x<(r.l+r.r)/2?"l":"r",y:y<(r.t+r.b)/2?"t":"b"};area.setPointerCapture(e.pointerId);move(e)};
-  area.onpointermove=move;area.onpointerup=area.onpointercancel=()=>grab=null;
-  const close=()=>{URL.revokeObjectURL(url);o.remove()};
-  o.querySelector("#call").onclick=()=>{close();read()};
-  o.querySelector("#cok").onclick=()=>{const c=document.createElement("canvas"),w=im.naturalWidth,h=im.naturalHeight;
-    c.width=Math.round(w*(r.r-r.l));c.height=Math.round(h*(r.b-r.t));c.getContext("2d").drawImage(im,w*r.l,h*r.t,c.width,c.height,0,0,c.width,c.height);
-    c.toBlob(b=>{if(b){blob=b;URL.revokeObjectURL($("pic").src);$("pic").src=URL.createObjectURL(b)}close();read()},"image/jpeg",.92)};
-  im.src=url;paint();
-}
 const rapi=document.createElement("button");rapi.textContent="✨ Rapikan teks";$("speak").parentElement.append(rapi);
 rapi.onclick=()=>{const o=$("out");if(!o.value)return say("Belum ada teks untuk dirapikan.");
   const lama=o.value;hush();
