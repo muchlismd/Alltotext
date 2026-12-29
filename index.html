@@ -65,8 +65,22 @@ select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line)
 #baris div{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 6px 6px 10px}
 #baris span{flex:1;overflow-wrap:anywhere}
 #baris button{padding:4px 12px}
-.mindai #edit,.mindai #retry,.mindai .row,.mindai #scan,.mindai #kode,.mindai #baris~button{display:none!important}
-.mindai #baris{max-height:none;flex:1 0 auto}
+#scan,#stop,#view i{display:none!important}
+#view{background:#0E1715;border-radius:12px;min-height:170px;padding:0;overflow:hidden}
+#view #empty{color:#cfe0dc;padding:16px}
+#view video{max-height:30vh}
+.besar #view video{max-height:55vh}
+.baris2{display:flex;gap:8px;align-items:center}
+.baris2>*{min-width:0}
+.baris2>#kode,#codeForm input,#hitung,.baris2 label{flex:1}
+#hitung{margin:0;font-size:1rem}
+#codeForm input{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.baris2 label input{width:70%;vertical-align:middle}
+#foto summary{cursor:pointer;font-weight:700;padding:8px 0}
+#foto>*{margin-bottom:8px}
+main .brand{background:#0B5F54;color:#fff;border-radius:14px;padding:10px 12px}
+:root{--bg:#EEF3F1;--card:#FFFFFF;--ink:#13201D;--mute:#5B6B67;--line:#D9E2DF;--acc:#0A7C6C;--on:#FFFFFF}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0E1715;--card:#16221F;--ink:#E6F0ED;--mute:#93A6A1;--line:#2A3B37;--acc:#3CC2AC;--on:#06201B}}
 </style>
 </head>
 <body>
@@ -399,38 +413,74 @@ auto2.onclick=async()=>{
   if(!stream)return;
   clearInterval(timer);document.body.classList.add("mindai");say("Arahkan ke satu kode. Setelah bunyi, pindah ke barang berikutnya.");
   let kunci=null;try{kunci=await navigator.wakeLock.request("screen")}catch(e){}
-  const zx=new (window.ZXing?ZXing.BrowserMultiFormatReader:Object)();
-  let lalu="",akhir="",hilang=0,n=0;
+  const zx=window.ZXing?new ZXing.MultiFormatReader():null;
+  const c=document.createElement("canvas"),x=c.getContext("2d",{willReadFrequently:true});
+  const ambil=(lw,lh,maks)=>{const w=v.videoWidth*lw,h=v.videoHeight*lh,k=Math.min(1,maks/w);c.width=w*k;c.height=h*k;
+    x.drawImage(v,(v.videoWidth-w)/2,(v.videoHeight-h)/2,w,h,0,0,c.width,c.height);return c};
+  try{stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(()=>{})}catch(e){}
+  let lalu="",teks="",akhir="",lihat=Date.now(),sibuk=false,n=0;
   while(stream&&jalan===me){
-    await new Promise(ok=>setTimeout(ok,250));
+    await new Promise(ok=>setTimeout(ok,60));
     if(!stream||jalan!==me)break;
     if(!v.videoWidth)continue;
-    const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);n++;
-    let b="";
-    if(det)try{const f=await det.detect(c);if(f.length)b=f[0].rawValue}catch(e){}
-    if(!b&&zx.decodeFromImageUrl)try{b=(await zx.decodeFromImageUrl(c.toDataURL("image/jpeg",.9))).getText()}catch(e){}
-    if(!b&&n>=2&&window.Tesseract){
-      if(!worker)worker=Tesseract.createWorker("ind+eng",1,{});
-      const k=document.createElement("canvas");k.width=Math.round(c.width*.9);k.height=Math.round(c.height*.45);
-      k.getContext("2d").drawImage(c,c.width*.05,c.height*.275,k.width,k.height,0,0,k.width,k.height);
-      try{const h=cari((await (await worker).recognize(k)).data.text);if(h){if(h===lalu)b=h;lalu=h}else lalu=""}
-      catch(e){worker=null}
-    }
+    let b="";n++;
+    if(det)try{const f=await det.detect(v);if(f.length)b=f[0].rawValue}catch(e){}
+    else if(zx)try{const f=n%3?ambil(.9,.6,900):ambil(1,1,1280);
+      b=zx.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(f)))).getText()}catch(e){}
     if(!stream||jalan!==me)break;
-    if(b&&b===akhir)hilang=0;
-    else{hilang++;if(b){akhir=b;hilang=0;tambah(b)}else if(hilang>=4)akhir=""}
+    if(b){lihat=Date.now();if(b!==akhir){akhir=b;tambah(b)}}
+    else if(Date.now()-lihat>900)akhir="";
+    if(!b&&!sibuk&&window.Tesseract&&Date.now()-lihat>1500){
+      sibuk=true;
+      (async()=>{try{
+        if(!worker)worker=Tesseract.createWorker("ind+eng",1,{});
+        const f=ambil(.9,.45,1000),h=cari((await (await worker).recognize(f)).data.text);
+        if(stream&&jalan===me){if(h&&h===lalu&&h!==teks){teks=h;tambah(h)}if(!h)teks="";lalu=h}
+      }catch(e){worker=null}sibuk=false})();
+    }
   }
   if(kunci)kunci.release().catch(()=>{});
 };
 let BATAS=60000,aktif=Date.now();
 const bangun=()=>aktif=Date.now();
 for(const e of ["pointerdown","keydown"])document.addEventListener(e,bangun,true);
-$("kode").addEventListener("click",()=>{bangun();$("kode").textContent="⚡ Pindai beruntun"});
+$("kode").addEventListener("click",bangun);
 setInterval(()=>{
   if(!stream)return bangun();
   if(Date.now()-aktif<BATAS)return;
   jalan++;off();$("kode").textContent="⚡ Lanjutkan pindai";say("Standby: kamera dimatikan karena tidak dipakai. Daftar tetap tersimpan.");
 },1000);
+(()=>{
+const p=panels[0],kode=$("kode"),v=$("vid");
+const mk=(t,a,h)=>{const e=document.createElement(t);Object.assign(e,a);if(h)e.innerHTML=h;return e};
+const alat=mk("div",{id:"camTools",className:"baris2",hidden:true});
+const senter=mk("button",{textContent:"Senter",hidden:true}),zlab=mk("label",{hidden:true},"Zoom "),zoom=mk("input",{type:"range"});
+zoom.setAttribute("aria-label","Zoom kamera");zlab.append(zoom);alat.append(senter,zlab);
+const form=mk("form",{id:"codeForm",className:"baris2",autocomplete:"off"},'<input id="codeIn" placeholder="Tidak terbaca? Ketik kodenya" aria-label="Ketik kode"><button>Tambah</button>');
+const besar=mk("button",{textContent:"Perbesar"});besar.setAttribute("aria-pressed","false");
+const aksi=mk("div",{className:"baris2"});aksi.append(kode,besar);
+const kepala=mk("div",{className:"baris2"});kepala.append(hitung,csv);
+const bawah=mk("div",{className:"two"});bawah.append(lihat,kosong);
+const foto=mk("details",{id:"foto"},"<summary>📷 Baca teks dari foto / galeri</summary>");
+foto.append($("cam").closest(".row"),$("edit"),$("retry"));
+p.append($("view"),$("status"),alat,form,aksi,kepala,baris,bawah,foto,$("scan"),$("stop"));
+$("empty").textContent="Kamera mati. Tekan Nyalakan kamera lalu arahkan ke barcode, part number, atau serial number.";
+kode.textContent="Nyalakan kamera";
+const mulai=kode.onclick;
+kode.onclick=()=>{if(stream){jalan++;off();say("Kamera dimatikan.")}else mulai()};
+besar.onclick=()=>{const on=p.classList.toggle("besar");besar.textContent=on?"Perkecil":"Perbesar";besar.setAttribute("aria-pressed",on)};
+form.onsubmit=e=>{e.preventDefault();const t=$("codeIn").value.trim();if(!t)return;try{suara=suara||new AudioContext()}catch(x){}tambah(t);$("codeIn").value=""};
+let nyala=false;
+new MutationObserver(()=>{
+  const on=!v.hidden;kode.textContent=on?"Matikan kamera":"Nyalakan kamera";alat.hidden=!on;senter.hidden=zlab.hidden=true;nyala=false;
+  if(!on||!stream)return;
+  const t=stream.getVideoTracks()[0],c=t.getCapabilities?t.getCapabilities():{};
+  if(c.torch){senter.hidden=false;senter.onclick=()=>{nyala=!nyala;t.applyConstraints({advanced:[{torch:nyala}]}).catch(()=>say("Senter tidak bisa dinyalakan."))}}
+  if(c.zoom){zlab.hidden=false;zoom.min=c.zoom.min;zoom.max=c.zoom.max;zoom.step=c.zoom.step||.1;zoom.value=t.getSettings().zoom||c.zoom.min;zoom.oninput=()=>t.applyConstraints({advanced:[{zoom:+zoom.value}]}).catch(()=>{})}
+}).observe(v,{attributes:true,attributeFilter:["hidden"]});
+new MutationObserver(()=>{if(!$("pic").hidden)foto.open=true}).observe($("pic"),{attributes:true,attributeFilter:["hidden"]});
+info2();
+})();
 </script>
 </body>
 </html>
