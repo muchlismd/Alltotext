@@ -61,6 +61,12 @@ select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line)
 #pw{min-width:0;width:100%}
 #gate .brand{flex-direction:column}
 #gate .brand img{height:auto;width:100%;max-width:280px;padding:10px}
+#baris{align-content:start;display:grid;gap:4px;max-height:38vh;overflow:auto;flex:none}
+#baris div{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 6px 6px 10px}
+#baris span{flex:1;overflow-wrap:anywhere}
+#baris button{padding:4px 12px}
+.mindai #edit,.mindai #retry,.mindai .row,.mindai #scan,.mindai #kode,.mindai #baris~button{display:none!important}
+.mindai #baris{max-height:none;flex:1 0 auto}
 </style>
 </head>
 <body>
@@ -132,7 +138,7 @@ async function bersih(b){
 }
 const det="BarcodeDetector" in window?new BarcodeDetector():null;
 let codeJob=0,timer=null;
-function showCode(t){$("code").textContent=t;if(t){remember(t);tab(1)}$("codebox").hidden=!t}
+function showCode(t){$("code").textContent=t;if(t)remember(t);$("codebox").hidden=!t}
 async function findCode(b){
   const me=++codeJob;showCode("");let t="";
   if(det)try{const bm=await createImageBitmap(b);t=(await det.detect(bm)).map(c=>c.rawValue).join("\n")}catch(e){}
@@ -175,14 +181,13 @@ $("retry").onclick=read;
 function siap(){$("retry").hidden=false;say("Putar atau potong bila perlu, lalu tekan Baca gambar.")}
 let stream=null;
 function live(on){$("vid").hidden=$("laser").hidden=$("stop").hidden=!on;$("pic").hidden=on||!blob;$("empty").hidden=on||!!blob;$("scan").textContent=on?"Pindai sekarang":"Nyalakan pemindai"}
-function off(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;live(false)}
+function off(){document.body.classList.remove("mindai");clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;live(false)}
 const no="Kamera langsung tidak bisa dibuka di sini. Izinkan kamera di pengaturan browser, atau tekan Ambil foto.";
 $("scan").onclick=async()=>{
   const v=$("vid");
   if(!stream){
     $("scan").disabled=true;say("Menyalakan kamera…");
-    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}}});v.srcObject=stream;live(true);await v.play();say("Arahkan ke tulisan atau barcode, lalu tekan Pindai sekarang.");
-      if(det)timer=setInterval(async()=>{try{const c=await det.detect(v);if(c.length&&stream){codeJob++;showCode(c[0].rawValue);off();say("Barcode terbaca.");navigator.vibrate&&navigator.vibrate(100)}}catch(e){}},500)}
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}}});v.srcObject=stream;live(true);await v.play();say("Arahkan ke tulisan atau barcode, lalu tekan Pindai sekarang.");}
     catch(e){off();say(no)}
     $("scan").disabled=false;return;
   }
@@ -356,11 +361,19 @@ function cari(t){
   return (label.length?label:bebas.slice(0,3)).join("\n");
 }
 let jalan=0,daftar=[],tampil=false;
+const baris=document.createElement("div");baris.id="baris";
+function gambarBaris(){
+  baris.replaceChildren(...daftar.map((k,i)=>[k,i]).slice(-50).reverse().map(([k,i])=>{
+    const d=document.createElement("div"),t=document.createElement("span"),x=document.createElement("button");
+    t.textContent=(i+1)+". "+k;x.textContent="✕";x.setAttribute("aria-label","Hapus baris "+(i+1));
+    x.onclick=()=>{daftar.splice(i,1);simpanDaftar();if(tampil)$("out").value=daftar.join("\n");info2()};
+    d.append(t,x);return d}));
+}
 const DKEY="alltotext-daftar";
 try{const d=JSON.parse(localStorage.getItem(DKEY));if(Array.isArray(d))daftar=d}catch(e){}
 function simpanDaftar(){try{localStorage.setItem(DKEY,JSON.stringify(daftar))}catch(e){say("Memori penuh. Simpan daftar ke file sekarang.")}}
 const hitung=document.createElement("p");hitung.id="hitung";hitung.style.cssText="font-size:1.2rem;font-weight:700;color:var(--ink);overflow-wrap:anywhere";
-function info2(akhir){hitung.textContent=daftar.length?"Terpindai: "+daftar.length+(akhir?" · "+akhir:""):"";lihat.hidden=kosong.hidden=csv.hidden=!daftar.length}
+function info2(akhir){gambarBaris();hitung.textContent=daftar.length?"Terpindai: "+daftar.length+(akhir?" · "+akhir:""):"";lihat.hidden=kosong.hidden=csv.hidden=!daftar.length}
 function isi(){tampil=true;$("out").value=daftar.join("\n");$("undo").hidden=true;$("out").scrollTop=$("out").scrollHeight}
 const lihat=document.createElement("button");lihat.textContent="📋 Daftar pindaian";
 const kosong=document.createElement("button");kosong.textContent="Kosongkan daftar";
@@ -378,13 +391,13 @@ let suara=null;
 function bip(){navigator.vibrate&&navigator.vibrate(120);try{const o=suara.createOscillator(),g=suara.createGain();o.frequency.value=1200;g.gain.value=.2;o.connect(g);g.connect(suara.destination);o.start();o.stop(suara.currentTime+.12)}catch(e){}}
 function tambah(t){aktif=Date.now();const k=t.replace(/\n/g," ; ");daftar.push(k);simpanDaftar();isi();info2(k);bip()}
 const auto2=document.createElement("button");auto2.id="kode";auto2.className="main";auto2.textContent="⚡ Pindai beruntun";
-$("scan").before(auto2);auto2.after(hitung,lihat,csv,kosong);info2();
+$("scan").before(auto2);auto2.after($("stop"),hitung,baris,lihat,csv,kosong);info2();
 auto2.onclick=async()=>{
   const me=++jalan,v=$("vid");
   try{suara=suara||new AudioContext();suara.resume()}catch(e){}
   if(!stream)await $("scan").onclick();
   if(!stream)return;
-  clearInterval(timer);say("Arahkan ke satu kode. Setelah bunyi, pindah ke barang berikutnya.");
+  clearInterval(timer);document.body.classList.add("mindai");say("Arahkan ke satu kode. Setelah bunyi, pindah ke barang berikutnya.");
   let kunci=null;try{kunci=await navigator.wakeLock.request("screen")}catch(e){}
   const zx=new (window.ZXing?ZXing.BrowserMultiFormatReader:Object)();
   let lalu="",akhir="",hilang=0,n=0;
