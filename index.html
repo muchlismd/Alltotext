@@ -486,5 +486,17 @@ new MutationObserver(()=>{if(!$("pic").hidden)foto.open=true}).observe($("pic"),
 info2();
 })();
 </script>
+<script>
+(()=>{
+const nav=$("nav"),b=document.createElement("button");
+b.type="button";b.textContent="Keluar";nav.append(b);
+nav.style.gridTemplateColumns="repeat("+nav.children.length+",1fr)";
+b.onclick=()=>{
+  off();if(rec)rec.stop();if(mr)mr.stop();
+  document.querySelector("main").hidden=true;$("gate").hidden=false;
+  $("pw").value="";$("pwmsg").textContent="";if($("pw").type==="text")$("eye").click();
+};
+})();
+</script>
 </body>
 </html>
