@@ -290,7 +290,7 @@ function speak(t){
   parts.forEach((x,i)=>{const u=new SpeechSynthesisUtterance(x);u.lang={id:"id-ID",en:"en-US",ar:"ar-SA",ko:"ko-KR",de:"de-DE","zh-CN":"zh-CN"}[voice];if(i===parts.length-1)u.onend=hush;synth.speak(u)});
 }
 $("speak").onclick=()=>speaking?hush():$("out").value?speak($("out").value):say("Belum ada teks untuk dibacakan.");
-function done(t){voice="id";$("undo").hidden=true;tab(1)}
+function done(t){voice="id";const r=rapikan(t);$("out").value=r;asli=t;$("undo").hidden=r===t;tab(1)}
 $("undo").onclick=()=>{hush();$("out").value=asli;voice="id";$("undo").hidden=true};
 $("tr").onclick=async()=>{
   const t=$("out").value,l=$("lang").value;if(!t)return say("Belum ada teks untuk diterjemahkan.");
@@ -300,7 +300,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)hush()});
 const rapi=document.createElement("button");rapi.textContent="✨ Rapikan teks";$("speak").parentElement.append(rapi);
 rapi.onclick=()=>{const o=$("out");if(!o.value)return say("Belum ada teks untuk dirapikan.");
   const lama=o.value;hush();
-  o.value=lama.replace(/-[ \t]*\n[ \t]*/g,"-").replace(/([^\n.!?:”"])[ \t]*\n(?!\n)[ \t]*/g,"$1 ").replace(/[ \t]{2,}/g," ").trim();
+  o.value=rapikan(lama);
   asli=lama;$("undo").hidden=false;remember(o.value);say("Teks dirapikan.")};
 const edit=document.createElement("div");edit.className="two";edit.id="edit";
 edit.innerHTML='<button id="rot">⟳ Putar</button><button id="cut">✂ Potong</button>';
@@ -330,6 +330,15 @@ $("cut").onclick=()=>{
     c.width=Math.round(w*(r.r-r.l));c.height=Math.round(h*(r.b-r.t));c.getContext("2d").drawImage(im,w*r.l,h*r.t,c.width,c.height,0,0,c.width,c.height);close();ganti(c)};
   im.src=url;paint();
 };
+function rapikan(t){return t.replace(/-[ \t]*\n[ \t]*/g,"-").replace(/([^\n.!?:”"])[ \t]*\n(?!\n)[ \t]*/g,"$1 ").replace(/[ \t]{2,}/g," ").trim()}
+const lipat=(judul,...isi)=>{const d=document.createElement("details"),s=document.createElement("summary");s.textContent=judul;s.style.cssText="cursor:pointer;font-weight:700;padding:8px 0";d.append(s,...isi);return d};
+$("edit").before($("view"));
+$("retry").after($("cam").closest(".row"),$("scan"),$("stop"),$("status"));
+$("scan").classList.remove("main");
+document.querySelector('label[for="cam"]').classList.add("main");
+const simpan=document.querySelector("[data-f]").parentElement;
+$("out").after($("bar"));
+$("bar").after(lipat("Terjemahkan, bacakan, rapikan",tools),lipat("Simpan ke Notepad, Word, PDF",simpan));
 </script>
 </body>
 </html>
